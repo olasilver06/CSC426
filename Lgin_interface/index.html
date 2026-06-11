@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Login</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      background: #f5f5f5;
+      font-family: 'Inter', sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+    }
+
+    .card {
+      background: #fff;
+      border-radius: 12px;
+      padding: 2.5rem 2rem;
+      width: 100%;
+      max-width: 420px;
+      box-shadow: 0 2px 16px rgba(0,0,0,0.08);
+    }
+
+    .card h1 {
+      font-size: 1.6rem;
+      font-weight: 700;
+      color: #111;
+      margin-bottom: 6px;
+    }
+
+    .card p {
+      font-size: 0.9rem;
+      color: #777;
+      margin-bottom: 2rem;
+    }
+
+    /* Toast */
+    .toast {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 11px 14px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 500;
+      margin-bottom: 1.2rem;
+      opacity: 0;
+      transform: translateY(-4px);
+      transition: opacity 0.25s, transform 0.25s;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+    .toast.success { background: #f0fdf4; border: 1px solid #86efac; color: #166534; }
+    .toast.error   { background: #fff1f2; border: 1px solid #fca5a5; color: #991b1b; }
+
+    /* Form groups */
+    .form-group { margin-bottom: 1.2rem; }
+
+    label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 500;
+      color: #333;
+      margin-bottom: 6px;
+    }
+
+    /* Input wrapper for password icon */
+    .input-wrap { position: relative; }
+
+    input[type="text"],
+    input[type="password"],
+    input[type="email"] {
+      width: 100%;
+      padding: 11px 14px;
+      border: 1.5px solid #ddd;
+      border-radius: 8px;
+      font-family: 'Inter', sans-serif;
+      font-size: 0.9rem;
+      color: #111;
+      background: #fff;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    input:focus {
+      border-color: #555;
+      box-shadow: 0 0 0 3px rgba(0,0,0,0.06);
+    }
+    input.invalid { border-color: #ef4444; box-shadow: 0 0 0 3px rgba(239,68,68,0.08); }
+    input.valid   { border-color: #22c55e; }
+    input::placeholder { color: #aaa; }
+
+    /* Password field needs right padding for the toggle button */
+    .input-wrap input[type="password"],
+    .input-wrap input[type="text"] {
+      padding-right: 44px;
+    }
+
+    /* Toggle button — sits inside the input-wrap */
+    .toggle-pw {
+      position: absolute;
+      right: 0;
+      top: 0;
+      height: 100%;
+      width: 42px;
+      background: none;
+      border: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #999;
+      transition: color 0.2s;
+      padding: 0;
+    }
+    .toggle-pw:hover { color: #333; }
+    .toggle-pw svg {
+      width: 18px;
+      height: 18px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      pointer-events: none;
+    }
+
+    .field-error {
+      font-size: 0.78rem;
+      color: #ef4444;
+      margin-top: 5px;
+      min-height: 14px;
+      opacity: 0;
+      transition: opacity 0.2s;
+    }
+    .field-error.show { opacity: 1; }
+
+    /* Buttons */
+    .btn-login {
+      width: 100%;
+      background: #111;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 13px;
+      font-family: 'Inter', sans-serif;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 0.4rem;
+      transition: background 0.2s, transform 0.1s;
+      position: relative;
+    }
+    .btn-login:hover { background: #333; }
+    .btn-login:active { transform: scale(0.98); }
+    .btn-login:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    .btn-login .spinner {
+      display: none;
+      width: 16px; height: 16px;
+      border: 2px solid rgba(255,255,255,0.35);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      position: absolute;
+      left: 50%; top: 50%;
+      transform: translate(-50%, -50%);
+    }
+    .btn-login.loading .btn-text { opacity: 0; }
+    .btn-login.loading .spinner  { display: block; }
+
+    @keyframes spin { to { transform: translate(-50%,-50%) rotate(360deg); } }
+
+    .btn-reset {
+      width: 100%;
+      background: transparent;
+      color: #555;
+      border: 1.5px solid #ddd;
+      border-radius: 8px;
+      padding: 12px;
+      font-family: 'Inter', sans-serif;
+      font-size: 0.9rem;
+      font-weight: 500;
+      cursor: pointer;
+      margin-top: 0.7rem;
+      transition: background 0.2s, border-color 0.2s;
+    }
+    .btn-reset:hover { background: #f5f5f5; border-color: #bbb; }
+
+    /* Success screen */
+    .success-screen {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 14px;
+      padding: 1rem 0;
+    }
+    .success-screen.show { display: flex; }
+    .form-body.hide { display: none; }
+
+    .check-circle {
+      width: 60px; height: 60px;
+      border-radius: 50%;
+      background: #f0fdf4;
+      border: 1px solid #86efac;
+      display: flex; align-items: center; justify-content: center;
+      animation: pop 0.35s cubic-bezier(0.175,0.885,0.32,1.275);
+    }
+    @keyframes pop { from { transform: scale(0.5); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+    .check-circle svg { width: 26px; height: 26px; fill: none; stroke: #16a34a; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+
+    .success-screen h2 { font-size: 1.2rem; font-weight: 600; color: #111; }
+    .success-screen p  { font-size: 0.85rem; color: #777; }
+
+    .btn-signout {
+      border: 1.5px solid #ddd;
+      border-radius: 8px;
+      background: transparent;
+      color: #555;
+      font-family: 'Inter', sans-serif;
+      font-size: 0.85rem;
+      padding: 9px 22px;
+      cursor: pointer;
+      margin-top: 6px;
+      transition: background 0.2s;
+    }
+    .btn-signout:hover { background: #f5f5f5; }
+  </style>
+</head>
+<body>
+<div class="card">
+
+  <div class="toast" id="toast">
+    <span id="toast-msg"></span>
+  </div>
+
+  <!-- Form -->
+  <div class="form-body" id="form-body">
+    <h1>Login</h1>
+    <p>Please enter your login credentials</p>
+
+    <div class="form-group">
+      <label for="email">Email</label>
+      <input type="email" id="email" placeholder="Enter your email" autocomplete="email" oninput="clearErr('email')"/>
+      <div class="field-error" id="email-error"></div>
+    </div>
+
+    <div class="form-group">
+      <label for="password">Password</label>
+      <div class="input-wrap">
+        <input type="password" id="password" placeholder="Enter your password" autocomplete="current-password" oninput="clearErr('password')"/>
+        <button class="toggle-pw" type="button" onclick="togglePw()" aria-label="Toggle password visibility">
+          <svg id="eye-icon" viewBox="0 0 24 24">
+            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+            <circle cx="12" cy="12" r="3"/>
+          </svg>
+        </button>
+      </div>
+      <div class="field-error" id="password-error"></div>
+    </div>
+
+    <button class="btn-login" id="btn-login" onclick="handleLogin()">
+      <span class="btn-text">Login</span>
+      <div class="spinner"></div>
+    </button>
+
+    <button class="btn-reset" onclick="handleReset()">Reset</button>
+  </div>
+
+  <!-- Success -->
+  <div class="success-screen" id="success-screen">
+    <div class="check-circle">
+      <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+    </div>
+    <h2>Login Successful!</h2>
+    <p id="welcome-msg">Welcome!</p>
+    <button class="btn-signout" onclick="signOut()">Sign out</button>
+  </div>
+
+</div>
+
+<script>
+  // Demo credential
+  const VALID_EMAIL = 'user@example.com';
+  const VALID_PASS  = 'Password1!';
+
+  function validateEmail(v) {
+    if (!v.trim()) return 'Email is required.';
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) return 'Enter a valid email address.';
+    return null;
+  }
+
+  function validatePassword(v) {
+    if (!v) return 'Password is required.';
+    if (v.length < 6) return 'Password must be at least 6 characters.';
+    return null;
+  }
+
+  function showErr(id, msg) {
+    const input = document.getElementById(id);
+    const err   = document.getElementById(id + '-error');
+    input.classList.add('invalid');
+    input.classList.remove('valid');
+    err.textContent = msg;
+    err.classList.add('show');
+  }
+
+  function clearErr(id) {
+    const input = document.getElementById(id);
+    const err   = document.getElementById(id + '-error');
+    input.classList.remove('invalid');
+    err.classList.remove('show');
+  }
+
+  function markValid(id) {
+    document.getElementById(id).classList.remove('invalid');
+    document.getElementById(id).classList.add('valid');
+  }
+
+  function showToast(type, msg) {
+    const t = document.getElementById('toast');
+    document.getElementById('toast-msg').textContent = msg;
+    t.className = 'toast ' + type + ' show';
+    if (type === 'error') setTimeout(() => t.classList.remove('show'), 4000);
+  }
+
+  function hideToast() {
+    document.getElementById('toast').classList.remove('show');
+  }
+
+  function togglePw() {
+    const input = document.getElementById('password');
+    const icon  = document.getElementById('eye-icon');
+    if (input.type === 'password') {
+      input.type = 'text';
+      icon.innerHTML = '<line x1="1" y1="1" x2="23" y2="23"/><path d="M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19m-6.72-1.07a3 3 0 11-4.24-4.24"/><path d="M6.53 6.53A10.13 10.13 0 001 12s4 8 11 8a9.73 9.73 0 006.46-2.46"/>';
+    } else {
+      input.type = 'password';
+      icon.innerHTML = '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>';
+    }
+  }
+
+  function handleLogin() {
+    hideToast();
+    const email    = document.getElementById('email').value.trim();
+    const password = document.getElementById('password').value;
+
+    const emailErr = validateEmail(email);
+    const passErr  = validatePassword(password);
+
+    let hasErr = false;
+    if (emailErr) { showErr('email', emailErr); hasErr = true; }
+    else            markValid('email');
+    if (passErr)  { showErr('password', passErr); hasErr = true; }
+    else            markValid('password');
+    if (hasErr) return;
+
+    const btn = document.getElementById('btn-login');
+    btn.classList.add('loading');
+    btn.disabled = true;
+
+    setTimeout(() => {
+      btn.classList.remove('loading');
+      btn.disabled = false;
+
+      if (email === VALID_EMAIL && password === VALID_PASS) {
+        document.getElementById('form-body').classList.add('hide');
+        document.getElementById('welcome-msg').textContent = 'Welcome, ' + email;
+        document.getElementById('success-screen').classList.add('show');
+        showToast('success', 'Login successful!');
+      } else {
+        showToast('error', 'Incorrect email or password. Please try again.');
+        document.getElementById('email').classList.add('invalid');
+        document.getElementById('password').classList.add('invalid');
+      }
+    }, 1000);
+  }
+
+  function handleReset() {
+    ['email', 'password'].forEach(id => {
+      document.getElementById(id).value = '';
+      document.getElementById(id).classList.remove('valid', 'invalid');
+      document.getElementById(id + '-error').classList.remove('show');
+    });
+    // Reset password field type
+    document.getElementById('password').type = 'password';
+    document.getElementById('eye-icon').innerHTML = '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>';
+    hideToast();
+  }
+
+  function signOut() {
+    document.getElementById('success-screen').classList.remove('show');
+    document.getElementById('form-body').classList.remove('hide');
+    handleReset();
+    hideToast();
+  }
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Enter') handleLogin();
+  });
+</script>
+</body>
+</html>
